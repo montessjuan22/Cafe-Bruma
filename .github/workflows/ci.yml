@@ -30,7 +30,7 @@ jobs:
       PORT: 3000
       DATABASE_URL: postgresql://restaurante_user:restaurante_pass@127.0.0.1:5433/restaurante
       JWT_SECRET: ci_test_jwt_secret_cafeteria_bruma_2026
-      LOGIN_RATE_LIMIT_MAX: 30
+      LOGIN_RATE_LIMIT_MAX: 15
 
     steps:
       - name: Checkout del código
