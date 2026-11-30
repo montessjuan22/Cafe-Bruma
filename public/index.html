@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Café Bruma · Sistema de Pedidos (COP)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <a href="#workspace-main" class="skip-link">Saltar al contenido principal</a>
+  <!-- PANTALLA DE LOGIN -->
+  <section id="auth-view" class="auth-shell" aria-label="Iniciar sesión">
+    <div class="auth-panel">
+      <div class="auth-brand-side">
+        <div class="auth-brand-overlay">
+          <div class="brand-mark">
+            <span class="brand-logo" aria-hidden="true">CB</span>
+            <div>
+              <h1>Café Bruma</h1>
+            </div>
+          </div>
+
+          <div class="auth-highlight">
+            <h2 class="minimal-slogan">El aroma de lo recién hecho.</h2>
+            <p class="minimal-sub">Café con leche artesanal y medialunas tibias cada mañana.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="auth-form-side">
+        <div class="login-heading">
+          <h2>Iniciar sesión</h2>
+          <p>Ingresa con tus credenciales asignadas por el administrador.</p>
+        </div>
+
+        <form id="login-form" class="auth-form" novalidate>
+          <div class="field">
+            <label for="login-email">Correo electrónico</label>
+            <input id="login-email" type="email" placeholder="nombre@cafebruma.co" required autocomplete="email" />
+          </div>
+          <div class="field">
+            <label for="login-password">Contraseña</label>
+            <input id="login-password" type="password" placeholder="••••••••" required autocomplete="current-password" />
+          </div>
+          <div id="login-error" class="form-error hidden" role="alert"></div>
+          <button type="submit" id="login-submit" class="btn-primary btn-block">Ingresar al sistema</button>
+        </form>
+
+        <div class="demo-box" aria-label="Credenciales de acceso">
+          <p class="demo-box-title">Credenciales de acceso (clic para completar):</p>
+          <div class="demo-cred-grid">
+            <button type="button" class="demo-cred-btn" data-fill-email="cajero@cafebruma.co" data-fill-pass="cajero123">
+              <strong>Caja</strong>
+              <span>cajero@cafebruma.co</span>
+              <span>Clave: <code>cajero123</code></span>
+            </button>
+            <button type="button" class="demo-cred-btn" data-fill-email="admin@cafebruma.co" data-fill-pass="admin123">
+              <strong>Admin</strong>
+              <span>admin@cafebruma.co</span>
+              <span>Clave: <code>admin123</code></span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- APLICACIÓN PRINCIPAL POS -->
+  <div id="app-view" class="pos-shell hidden">
+    <!-- Barra lateral izquierda -->
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <span class="brand-logo" aria-hidden="true">CB</span>
+        <div>
+          <strong class="brand-name">Café Bruma</strong>
+          <span class="brand-sub">Caja · COP</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" aria-label="Navegación principal">
+        <button type="button" class="nav-item active" data-nav="menu">
+          <span class="nav-icon" aria-hidden="true">☕</span>
+          <span>Menú</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="orders">
+          <span class="nav-icon" aria-hidden="true">🧾</span>
+          <span>Pedidos</span>
+          <span id="nav-pending-badge" class="nav-badge">0</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="kitchen">
+          <span class="nav-icon" aria-hidden="true">🍳</span>
+          <span>Cocina</span>
+        </button>
+        <button type="button" class="nav-item" data-nav="cash">
+          <span class="nav-icon" aria-hidden="true">💵</span>
+          <span>Caja</span>
+        </button>
+        <button type="button" class="nav-item hidden" data-nav="products" data-admin-only="true">
+          <span class="nav-icon" aria-hidden="true">📦</span>
+          <span>Productos</span>
+        </button>
+        <button type="button" class="nav-item hidden" data-nav="inventory" data-admin-only="true">
+          <span class="nav-icon" aria-hidden="true">🥣</span>
+          <span>Inventario</span>
+          <span id="nav-lowstock-badge" class="nav-badge hidden">0</span>
+        </button>
+        <button type="button" class="nav-item hidden" data-nav="tables" data-admin-only="true">
+          <span class="nav-icon" aria-hidden="true">🪑</span>
+          <span>Mesas y extras</span>
+        </button>
+        <button type="button" class="nav-item hidden" data-nav="users" data-admin-only="true">
+          <span class="nav-icon" aria-hidden="true">👥</span>
+          <span>Usuarios</span>
+        </button>
+        <button type="button" class="nav-item hidden" data-nav="reports" data-admin-only="true">
+          <span class="nav-icon" aria-hidden="true">📊</span>
+          <span>Reportes</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="db-pill">
+          <span class="status-dot"></span>
+          <span>BD: restaurante (COP)</span>
+        </div>
+        <button type="button" id="logout-btn" class="btn-logout">
+          Cerrar sesión
+        </button>
+      </div>
+    </aside>
+
+    <!-- Contenido central -->
+    <div id="workspace-main" class="workspace" tabindex="-1">
+      <header class="topbar">
+        <div class="topbar-meta">
+          <span id="live-date" class="meta-pill">Cargando fecha...</span>
+          <span id="live-clock" class="meta-pill">--:--</span>
+        </div>
+
+        <div class="topbar-search">
+          <input id="global-search" type="search" placeholder="Buscar producto o pedido..." aria-label="Buscar" />
+        </div>
+
+        <div class="user-badge">
+          <div class="user-avatar" id="user-avatar">CR</div>
+          <div class="user-info">
+            <strong id="user-name">Cajero</strong>
+            <span id="user-role">cajero</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Alerta en vivo cuando un pedido pasa a Listo -->
+      <div id="ready-alert-banner" class="ready-banner hidden" role="status" aria-live="polite">
+        <span id="ready-alert-text"></span>
+        <div class="ready-banner-actions">
+          <button type="button" id="ready-alert-goto" class="btn-secondary">Ver pedidos</button>
+          <button type="button" id="ready-alert-dismiss" class="btn-ghost-sm">Cerrar</button>
+        </div>
+      </div>
+
+      <!-- VISTA 1: MENÚ + RESUMEN DEL PEDIDO -->
+      <main id="view-menu" class="menu-workspace">
+        <section class="catalog-pane">
+          <div class="category-bar" id="category-bar" role="tablist" aria-label="Categorías del menú">
+            <!-- Renderizado dinámicamente -->
+          </div>
+
+          <div id="product-grid" class="product-grid">
+            <!-- Tarjetas de productos en COP -->
+          </div>
+        </section>
+
+        <!-- Panel derecho: Resumen del pedido -->
+        <aside class="order-rail" aria-label="Resumen del pedido">
+          <div id="editing-banner" class="editing-banner hidden">
+            <div>
+              <strong>Editando <span id="editing-order-num"></span></strong>
+              <span>Solo disponible mientras esté Pendiente</span>
+            </div>
+            <button type="button" id="cancel-edit-btn" class="btn-ghost-sm">Cancelar</button>
+          </div>
+
+          <div class="rail-header">
+            <div>
+              <h2 id="rail-title">Resumen del pedido</h2>
+              <p class="rail-sub">Cálculo automático en pesos colombianos</p>
+            </div>
+            <button type="button" id="clear-cart-btn" class="btn-ghost-sm">Limpiar</button>
+          </div>
+
+          <div class="order-customer-box">
+            <div class="field">
+              <label for="customer-name">Nombre del cliente <span class="req">*</span></label>
+              <input id="customer-name" type="text" placeholder="Ej. Camila Andrea Gómez" autocomplete="off" />
+            </div>
+
+            <div class="two-col">
+              <div class="field">
+                <label for="table-number">Mesa / Ubicación</label>
+                <select id="table-number">
+                  <option value="Mostrador">Mostrador</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="order-type">Modalidad</label>
+                <select id="order-type">
+                  <option value="En mesa">En mesa</option>
+                  <option value="Para llevar">Para llevar</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div id="cart-items" class="cart-items">
+            <div class="empty-cart">
+              <p>Aún no has agregado productos.</p>
+              <span>Selecciona artículos del menú con <strong>+</strong> o <strong>Personalizar</strong>.</span>
+            </div>
+          </div>
+
+          <div class="rail-totals">
+            <div class="two-col">
+              <div class="field">
+                <label for="discount-type">Descuento</label>
+                <select id="discount-type">
+                  <option value="none">Sin descuento</option>
+                  <option value="percent">Porcentaje (%)</option>
+                  <option value="fixed">Valor fijo ($ COP)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="discount-value">Valor desc.</label>
+                <input id="discount-value" type="number" min="0" value="0" disabled />
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="tip-amount">Propina opcional ($ COP)</label>
+              <input id="tip-amount" type="number" min="0" step="500" value="0" />
+            </div>
+
+            <div class="total-row">
+              <span>Artículos</span>
+              <span id="cart-count">0</span>
+            </div>
+            <div class="total-row">
+              <span>Subtotal</span>
+              <span id="cart-subtotal">$ 0</span>
+            </div>
+            <div id="discount-row" class="total-row hidden">
+              <span>Descuento</span>
+              <span id="cart-discount">- $ 0</span>
+            </div>
+            <div id="tip-row" class="total-row hidden">
+              <span>Propina</span>
+              <span id="cart-tip">+ $ 0</span>
+            </div>
+            <div class="total-row grand-total">
+              <span>Total (COP)</span>
+              <span id="cart-total">$ 0</span>
+            </div>
+
+            <div class="payment-methods payment-4" role="group" aria-label="Método de pago">
+              <button type="button" class="pay-btn active" data-payment="Efectivo">Efectivo</button>
+              <button type="button" class="pay-btn" data-payment="Tarjeta">Tarjeta</button>
+              <button type="button" class="pay-btn" data-payment="Nequi / QR">Nequi / QR</button>
+              <button type="button" class="pay-btn" data-payment="Mixto">Mixto</button>
+            </div>
+
+            <!-- Pago mixto -->
+            <div id="mixed-payment-box" class="payment-extra-box hidden">
+              <div class="mixed-grid">
+                <div class="field">
+                  <label for="mix-cash">Efectivo ($)</label>
+                  <input id="mix-cash" type="number" min="0" step="100" value="0" />
+                </div>
+                <div class="field">
+                  <label for="mix-card">Tarjeta ($)</label>
+                  <input id="mix-card" type="number" min="0" step="100" value="0" />
+                </div>
+                <div class="field">
+                  <label for="mix-nequi">Nequi / QR ($)</label>
+                  <input id="mix-nequi" type="number" min="0" step="100" value="0" />
+                </div>
+              </div>
+              <div id="mixed-sum-hint" class="calc-hint">Suma mixta: $ 0</div>
+            </div>
+
+            <!-- Efectivo recibido y cambio -->
+            <div id="cash-change-box" class="payment-extra-box">
+              <div class="two-col">
+                <div class="field">
+                  <label for="cash-received">Efectivo recibido ($)</label>
+                  <input id="cash-received" type="number" min="0" step="500" placeholder="Exacto" />
+                </div>
+                <div class="field">
+                  <label>Cambio a devolver</label>
+                  <div id="cash-change-display" class="change-pill">$ 0</div>
+                </div>
+              </div>
+            </div>
+
+            <div id="order-error" class="form-error hidden" role="alert"></div>
+
+            <button type="button" id="place-order-btn" class="btn-primary btn-block">
+              Registrar pedido
+            </button>
+            <button type="button" id="last-receipt-btn" class="btn-secondary btn-block hidden">
+              Imprimir último recibo (80 mm)
+            </button>
+          </div>
+        </aside>
+      </main>
+
+      <!-- VISTA 2: CONSULTA Y ESTADOS DE PEDIDOS -->
+      <main id="view-orders" class="panel-view hidden">
+        <div class="panel-header">
+          <div>
+            <h2>Pedidos registrados</h2>
+            <p>Flujo estricto: Pendiente → En preparación → Listo → Entregado (o Cancelado por admin).</p>
+          </div>
+          <button type="button" id="refresh-orders-btn" class="btn-secondary">Actualizar lista</button>
+        </div>
+
+        <div class="kpi-strip" id="orders-kpi">
+          <div class="kpi-card">
+            <span>Total pedidos</span>
+            <strong id="kpi-total">0</strong>
+          </div>
+          <div class="kpi-card kpi-amber">
+            <span>Pendientes</span>
+            <strong id="kpi-pending">0</strong>
+          </div>
+          <div class="kpi-card kpi-sky">
+            <span>En preparación</span>
+            <strong id="kpi-preparing">0</strong>
+          </div>
+          <div class="kpi-card kpi-indigo">
+            <span>Listos</span>
+            <strong id="kpi-ready">0</strong>
+          </div>
+          <div class="kpi-card kpi-emerald">
+            <span>Entregados</span>
+            <strong id="kpi-delivered">0</strong>
+          </div>
+          <div class="kpi-card">
+            <span>Ventas del día (COP)</span>
+            <strong id="kpi-sales">$ 0</strong>
+          </div>
+        </div>
+
+        <div class="filter-bar" id="order-status-filters">
+          <button type="button" class="filter-pill active" data-status="Todos">Todos</button>
+          <button type="button" class="filter-pill" data-status="Pendiente">Pendiente</button>
+          <button type="button" class="filter-pill" data-status="En preparación">En preparación</button>
+          <button type="button" class="filter-pill" data-status="Listo">Listo</button>
+          <button type="button" class="filter-pill" data-status="Entregado">Entregado</button>
+          <button type="button" class="filter-pill" data-status="Cancelado">Cancelado</button>
+        </div>
+
+        <div class="advanced-filters">
+          <div class="field">
+            <label for="filter-date-from">Desde</label>
+            <input id="filter-date-from" type="date" />
+          </div>
+          <div class="field">
+            <label for="filter-date-to">Hasta</label>
+            <input id="filter-date-to" type="date" />
+          </div>
+          <div class="field">
+            <label for="filter-cashier">Cajero</label>
+            <select id="filter-cashier">
+              <option value="Todos">Todos</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="filter-order-type">Modalidad</label>
+            <select id="filter-order-type">
+              <option value="Todas">Todas</option>
+              <option value="En mesa">En mesa</option>
+              <option value="Para llevar">Para llevar</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="filter-payment-method">Método de pago</label>
+            <select id="filter-payment-method">
+              <option value="Todos">Todos</option>
+              <option value="Efectivo">Efectivo</option>
+              <option value="Tarjeta">Tarjeta</option>
+              <option value="Nequi / QR">Nequi / QR</option>
+              <option value="Mixto">Mixto</option>
+            </select>
+          </div>
+          <div class="filter-reset-wrap">
+            <button type="button" id="clear-order-filters" class="btn-secondary">Limpiar</button>
+          </div>
+        </div>
+
+        <div id="orders-error" class="form-error hidden" role="alert"></div>
+        <div id="orders-list" class="orders-grid">
+          <!-- Tarjetas de pedidos -->
+        </div>
+
+        <div id="orders-pagination" class="pagination-bar">
+          <button type="button" id="prev-page-btn" class="btn-secondary">← Anterior</button>
+          <span id="pagination-info" class="meta-pill">Página 1 de 1</span>
+          <button type="button" id="next-page-btn" class="btn-secondary">Siguiente →</button>
+        </div>
+      </main>
+
+      <!-- VISTA COCINA (/cocina) EN TIEMPO REAL -->
+      <main id="view-kitchen" class="panel-view hidden">
+        <div class="panel-header">
+          <div>
+            <h2>Tablero de cocina (/cocina)</h2>
+            <p>Actualización automática en tiempo real mediante Server-Sent Events (sin recargar).</p>
+          </div>
+          <div class="kitchen-toolbar">
+            <span id="sse-status-pill" class="sse-pill">● Conectando...</span>
+            <button type="button" id="toggle-sound-btn" class="btn-secondary">Sonido: Activado</button>
+            <button type="button" id="refresh-kitchen-btn" class="btn-secondary">Sincronizar</button>
+          </div>
+        </div>
+
+        <div class="kitchen-board">
+          <section class="kitchen-col">
+            <header class="kitchen-col-head k-head-pending">
+              <h3>Pendiente</h3>
+              <span id="k-count-pending" class="nav-badge">0</span>
+            </header>
+            <div id="kitchen-col-pending" class="kitchen-cards"></div>
+          </section>
+
+          <section class="kitchen-col">
+            <header class="kitchen-col-head k-head-prep">
+              <h3>En preparación</h3>
+              <span id="k-count-prep" class="nav-badge">0</span>
+            </header>
+            <div id="kitchen-col-preparing" class="kitchen-cards"></div>
+          </section>
+
+          <section class="kitchen-col">
+            <header class="kitchen-col-head k-head-ready">
+              <h3>Listo</h3>
+              <span id="k-count-ready" class="nav-badge">0</span>
+            </header>
+            <div id="kitchen-col-ready" class="kitchen-cards"></div>
+          </section>
+        </div>
+      </main>
+
+      <!-- VISTA 3: GESTIÓN DEL MENÚ / PRODUCTOS (SOLO ADMIN) -->
+      <main id="view-products" class="panel-view hidden">
+        <div class="panel-header">
+          <div>
+            <h2>Gestión de productos</h2>
+            <p>Administra precios en pesos colombianos (COP) y disponibilidad del menú.</p>
+          </div>
+        </div>
+
+        <div class="products-layout">
+          <form id="product-form" class="card-panel" novalidate>
+            <h3>Agregar nuevo producto</h3>
+            <div class="field">
+              <label for="prod-name">Nombre del producto <span class="req">*</span></label>
+              <input id="prod-name" type="text" placeholder="Ej. Espresso Doble" required />
+            </div>
+            <div class="two-col">
+              <div class="field">
+                <label for="prod-category">Categoría</label>
+                <select id="prod-category">
+                  <option value="Café">Café</option>
+                  <option value="Té">Té</option>
+                  <option value="Sin Café">Sin Café</option>
+                  <option value="Sándwiches">Sándwiches</option>
+                  <option value="Snacks">Snacks</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="prod-price">Precio (COP) <span class="req">*</span></label>
+                <input id="prod-price" type="number" min="0" step="100" placeholder="7500" required />
+              </div>
+            </div>
+            <div class="field">
+              <label for="prod-desc">Descripción</label>
+              <input id="prod-desc" type="text" placeholder="Descripción breve para el cajero" />
+            </div>
+            <div id="product-form-error" class="form-error hidden" role="alert"></div>
+            <button type="submit" class="btn-primary btn-block">Guardar producto</button>
+          </form>
+
+          <div class="card-panel">
+            <h3>Catálogo actual en base de datos</h3>
+            <div id="admin-products-list" class="admin-table-wrap">
+              <!-- Tabla de productos -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Gestión dinámica de categorías -->
+        <div class="products-layout">
+          <form id="category-form" class="card-panel" novalidate>
+            <h3>Agregar categoría</h3>
+            <div class="field">
+              <label for="new-cat-name">Nombre de categoría <span class="req">*</span></label>
+              <input id="new-cat-name" type="text" placeholder="Ej. Repostería" required />
+            </div>
+            <div id="category-form-error" class="form-error hidden" role="alert"></div>
+            <button type="submit" class="btn-primary btn-block">Crear categoría</button>
+          </form>
+
+          <div class="card-panel">
+            <h3>Categorías configuradas</h3>
+            <div id="admin-categories-list" class="admin-table-wrap"></div>
+          </div>
+        </div>
+      </main>
+
+      <!-- VISTA CAJA (APERTURA / MOVIMIENTOS / CIERRE) -->
+      <main id="view-cash" class="panel-view hidden">
+        <div class="panel-header">
+          <div>
+            <h2>Control de caja por turno</h2>
+            <p>Abre el turno con monto inicial, registra retiros/gastos y realiza el arqueo de cierre en COP.</p>
+          </div>
+          <button type="button" id="refresh-cash-btn" class="btn-secondary">Actualizar caja</button>
+        </div>
+
+        <div id="cash-closed-panel" class="products-layout">
+          <form id="open-cash-form" class="card-panel" novalidate>
+            <h3>Abrir turno de caja</h3>
+            <div class="field">
+              <label for="cash-open-amount">Monto inicial en efectivo ($ COP) <span class="req">*</span></label>
+              <input id="cash-open-amount" type="number" min="0" step="1000" value="100000" required />
+            </div>
+            <div class="field">
+              <label for="cash-open-notes">Observaciones</label>
+              <input id="cash-open-notes" type="text" placeholder="Turno mañana" />
+            </div>
+            <div id="open-cash-error" class="form-error hidden" role="alert"></div>
+            <button type="submit" class="btn-primary btn-block">Abrir caja</button>
+          </form>
+
+          <div class="card-panel">
+            <h3>Último reporte de cierre</h3>
+            <div id="last-close-report" class="empty-cart">
+              <p>No hay una caja abierta en este momento.</p>
+              <span>Abre un turno para registrar movimientos y arqueo de caja.</span>
+            </div>
+          </div>
+        </div>
+
+        <div id="cash-open-panel" class="cash-open-grid hidden">
+          <div class="kpi-strip">
+            <div class="kpi-card"><span>Base inicial</span><strong id="cash-kpi-open">$ 0</strong></div>
+            <div class="kpi-card kpi-emerald"><span>Ventas Efectivo</span><strong id="cash-kpi-cash">$ 0</strong></div>
+            <div class="kpi-card kpi-sky"><span>Ventas Tarjeta</span><strong id="cash-kpi-card">$ 0</strong></div>
+            <div class="kpi-card kpi-indigo"><span>Ventas Nequi / QR</span><strong id="cash-kpi-nequi">$ 0</strong></div>
+            <div class="kpi-card kpi-amber"><span>Retiros / Gastos</span><strong id="cash-kpi-out">$ 0</strong></div>
+            <div class="kpi-card"><span>Efectivo esperado</span><strong id="cash-kpi-expected">$ 0</strong></div>
+          </div>
+
+          <div class="products-layout">
+            <form id="cash-movement-form" class="card-panel" novalidate>
+              <h3>Registrar retiro, gasto o ingreso</h3>
+              <div class="two-col">
+                <div class="field">
+                  <label for="cash-mov-type">Tipo</label>
+                  <select id="cash-mov-type">
+                    <option value="Retiro">Retiro</option>
+                    <option value="Gasto">Gasto</option>
+                    <option value="Ingreso">Ingreso</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="cash-mov-amount">Monto ($ COP) <span class="req">*</span></label>
+                  <input id="cash-mov-amount" type="number" min="100" step="100" placeholder="15000" required />
+                </div>
+              </div>
+              <div class="field">
+                <label for="cash-mov-desc">Descripción <span class="req">*</span></label>
+                <input id="cash-mov-desc" type="text" placeholder="Ej. Compra de hielo o domicilio" required />
+              </div>
+              <div id="cash-mov-error" class="form-error hidden" role="alert"></div>
+              <button type="submit" class="btn-secondary btn-block">Registrar movimiento</button>
+            </form>
+
+            <form id="close-cash-form" class="card-panel" novalidate>
+              <h3>Cerrar caja del turno</h3>
+              <div class="field">
+                <label for="cash-counted-amount">Efectivo contado físicamente ($ COP) <span class="req">*</span></label>
+                <input id="cash-counted-amount" type="number" min="0" step="100" required />
+              </div>
+              <div id="cash-diff-preview" class="change-pill">Diferencia: $ 0</div>
+              <div class="field">
+                <label for="cash-close-notes">Notas de cierre</label>
+                <input id="cash-close-notes" type="text" placeholder="Sin novedades" />
+              </div>
+              <div id="close-cash-error" class="form-error hidden" role="alert"></div>
+              <button type="submit" class="btn-danger btn-block">Cerrar caja y generar reporte</button>
+            </form>
+          </div>
+
+          <div class="card-panel">
+            <h3>Movimientos del turno actual</h3>
+            <div id="cash-movements-list" class="admin-table-wrap"></div>
+          </div>
+        </div>
+
+        <div class="card-panel">
+          <h3>Historial de cierres de caja</h3>
+          <div id="cash-history-list" class="admin-table-wrap"></div>
+        </div>
+      </main>
+
+      <!-- VISTA INVENTARIO Y RECETAS (SOLO ADMIN) -->
+      <main id="view-inventory" class="panel-view hidden">
+        <div class="panel-header">
+          <div>
+            <h2>Inventario de insumos y recetas</h2>
+            <p>Al vender se descuenta el stock automáticamente. Si falta un insumo, el producto se desactiva solo.</p>
+          </div>
+          <button type="button" id="refresh-inventory-btn" class="btn-secondary">Actualizar inventario</button>
+        </div>
+
+        <div id="low-stock-alert" class="form-error hidden" role="alert"></div>
+
+        <div class="products-layout">
+          <form id="ingredient-form" class="card-panel" novalidate>
+            <h3>Agregar insumo</h3>
+            <div class="field">
+              <label for="ing-name">Nombre del insumo <span class="req">*</span></label>
+              <input id="ing-name" type="text" placeholder="Ej. Leche de almendras" required />
+            </div>
+            <div class="two-col">
+              <div class="field">
+                <label for="ing-unit">Unidad (g, ml, und)</label>
+                <input id="ing-unit" type="text" placeholder="ml" required />
+              </div>
+              <div class="field">
+                <label for="ing-stock">Stock inicial</label>
+                <input id="ing-stock" type="number" min="0" step="1" value="1000" required />
+              </div>
+            </div>
+            <div class="field">
+              <label for="ing-min">Alerta stock mínimo</label>
+              <input id="ing-min" type="number" min="0" step="1" value="200" required />
+            </div>
+            <div id="ingredient-form-error" class="form-error hidden" role="alert"></div>
+            <button type="submit" class="btn-primary btn-block">Guardar insumo</button>
+          </form>
+
+          <div class="card-panel">
+            <h3>Stock de insumos</h3>
+            <div id="admin-ingredients-list" class="admin-table-wrap"></div>
+          </div>
+        </div>
+
+        <div class="card-panel">
+          <h3>Configurar receta por producto</h3>
+          <div class="two-col">
+            <div class="field">
+              <label for="recipe-product-select">Producto</label>
+              <select id="recipe-product-select"></select>
+            </div>
+            <div class="field">
+              <label for="recipe-ing-select">Agregar insumo a la receta</label>
+              <div class="inline-row">
+                <select id="recipe-ing-select"></select>
+                <input id="recipe-qty-input" type="number" min="0.1" step="0.1" value="1" />
+                <button type="button" id="add-recipe-line-btn" class="btn-secondary">Añadir</button>
+              </div>
+            </div>
+          </div>
+          <div id="recipe-lines-list" class="admin-table-wrap"></div>
+          <div id="recipe-error" class="form-error hidden" role="alert"></div>
+          <button type="button" id="save-recipe-btn" class="btn-primary">Guardar receta del producto</button>
+        </div>
+      </main>
+
+      <!-- VISTA 6: REPORTES Y DASHBOARD (SOLO ADMIN) -->
+      <main id="view-reports" class="panel-view hidden">
+        <div class="panel-header">
+          <div>
+            <h2>Dashboard y reportes (COP)</h2>
+            <p>Métricas del día, análisis por rango de fechas y exportación a CSV/Excel.</p>
+          </div>
+          <div class="inline-row">
+            <input id="dash-date" type="date" aria-label="Fecha del dashboard" />
+            <button type="button" id="refresh-reports-btn" class="btn-secondary">Actualizar</button>
+          </div>
+        </div>
+
+        <div class="kpi-strip">
+          <div class="kpi-card kpi-emerald"><span>Ventas del día (COP)</span><strong id="rep-day-sales">$ 0</strong></div>
+          <div class="kpi-card"><span>Pedidos válidos</span><strong id="rep-day-orders">0</strong></div>
+          <div class="kpi-card kpi-indigo"><span>Ticket promedio</span><strong id="rep-day-ticket">$ 0</strong></div>
+          <div class="kpi-card kpi-amber"><span>Cancelados</span><strong id="rep-day-cancelled">0</strong></div>
+        </div>
+
+        <div class="reports-grid">
+          <div class="card-panel">
+            <h3>Ventas por hora (COP)</h3>
+            <div id="chart-hourly" class="chart-wrap"></div>
+          </div>
+
+          <div class="card-panel">
+            <h3>Ventas por método de pago</h3>
+            <div id="chart-payment-bars" class="chart-wrap"></div>
+          </div>
+        </div>
+
+        <div class="card-panel">
+          <h3>Productos más vendidos del día</h3>
+          <div id="dash-top-products" class="admin-table-wrap"></div>
+        </div>
+
+        <div class="card-panel">
+          <div class="panel-header">
+            <h3>Reportes por rango de fechas y exportación</h3>
+            <div class="inline-row">
+              <input id="rep-date-from" type="date" aria-label="Desde" />
+              <input id="rep-date-to" type="date" aria-label="Hasta" />
+              <button type="button" id="query-range-btn" class="btn-primary">Consultar</button>
+              <button type="button" id="export-csv-btn" class="btn-secondary">Exportar CSV</button>
+              <button type="button" id="export-excel-btn" class="btn-secondary">Exportar Excel</button>
+            </div>
+          </div>
+          <div id="range-error" class="form-error hidden" role="alert"></div>
+          <div id="range-summary-text" class="modal-sub"></div>
+          <div id="chart-range-daily" class="chart-wrap"></div>
+          <div id="rep-top-products" class="admin-table-wrap"></div>
+        </div>
+      </main>
+
+      <!-- VISTA 4: MESAS Y MODIFICADORES (SOLO ADMIN) -->
+      <main id="view-tables" class="panel-view hidden">
+        <div class="panel-header">
+          <div>
+            <h2>Catálogo de mesas y modificadores</h2>
+            <p>Configura las mesas válidas para los pedidos y los adicionales (tamaño, leche, extras).</p>
+          </div>
+        </div>
+
+        <div class="products-layout">
+          <form id="table-form" class="card-panel" novalidate>
+            <h3>Agregar mesa</h3>
+            <div class="two-col">
+              <div class="field">
+                <label for="new-table-name">Nombre de mesa <span class="req">*</span></label>
+                <input id="new-table-name" type="text" placeholder="Ej. Mesa 7" required />
+              </div>
+              <div class="field">
+                <label for="new-table-capacity">Capacidad</label>
+                <input id="new-table-capacity" type="number" min="1" value="4" required />
+              </div>
+            </div>
+            <div id="table-form-error" class="form-error hidden" role="alert"></div>
+            <button type="submit" class="btn-primary btn-block">Agregar mesa</button>
+          </form>
+
+          <div class="card-panel">
+            <h3>Mesas configuradas</h3>
+            <div id="admin-tables-list" class="admin-table-wrap"></div>
+          </div>
+        </div>
+
+        <div class="products-layout">
+          <form id="modifier-form" class="card-panel" novalidate>
+            <h3>Agregar modificador / extra</h3>
+            <div class="field">
+              <label for="new-mod-name">Nombre <span class="req">*</span></label>
+              <input id="new-mod-name" type="text" placeholder="Ej. Leche de coco" required />
+            </div>
+            <div class="two-col">
+              <div class="field">
+                <label for="new-mod-group">Grupo</label>
+                <select id="new-mod-group">
+                  <option value="Tamaño">Tamaño</option>
+                  <option value="Tipo de leche">Tipo de leche</option>
+                  <option value="Extras">Extras</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="new-mod-price">Adicional ($ COP)</label>
+                <input id="new-mod-price" type="number" min="0" step="100" value="0" required />
+              </div>
+            </div>
+            <div class="field">
+              <label for="new-mod-cat">Aplica a categoría</label>
+              <select id="new-mod-cat">
+                <option value="">Todas las categorías</option>
+                <option value="Café">Café</option>
+                <option value="Té">Té</option>
+                <option value="Sin Café">Sin Café</option>
+                <option value="Sándwiches">Sándwiches</option>
+                <option value="Snacks">Snacks</option>
+              </select>
+            </div>
+            <div id="modifier-form-error" class="form-error hidden" role="alert"></div>
+            <button type="submit" class="btn-primary btn-block">Agregar modificador</button>
+          </form>
+
+          <div class="card-panel">
+            <h3>Modificadores configurados</h3>
+            <div id="admin-modifiers-list" class="admin-table-wrap"></div>
+          </div>
+        </div>
+      </main>
+
+      <!-- VISTA 5: GESTIÓN DE USUARIOS (SOLO ADMIN) -->
+      <main id="view-users" class="panel-view hidden">
+        <div class="panel-header">
+          <div>
+            <h2>Gestión de usuarios</h2>
+            <p>Crea cuentas para empleados, asigna roles, activa o desactiva accesos y restablece contraseñas.</p>
+          </div>
+          <button type="button" id="refresh-users-btn" class="btn-secondary">Actualizar usuarios</button>
+        </div>
+
+        <div class="products-layout">
+          <form id="user-form" class="card-panel" novalidate>
+            <h3>Crear nuevo usuario</h3>
+            <div class="field">
+              <label for="new-user-name">Nombre completo <span class="req">*</span></label>
+              <input id="new-user-name" type="text" placeholder="Ej. Mariana Pérez" required />
+            </div>
+            <div class="field">
+              <label for="new-user-email">Correo electrónico <span class="req">*</span></label>
+              <input id="new-user-email" type="email" placeholder="mariana@cafebruma.co" required />
+            </div>
+            <div class="two-col">
+              <div class="field">
+                <label for="new-user-password">Contraseña <span class="req">*</span></label>
+                <input id="new-user-password" type="password" placeholder="Mínimo 6 caracteres" required />
+              </div>
+              <div class="field">
+                <label for="new-user-role">Rol</label>
+                <select id="new-user-role">
+                  <option value="cajero">Cajero</option>
+                  <option value="admin">Admin</option>
+                </select>
+              </div>
+            </div>
+            <div id="user-form-error" class="form-error hidden" role="alert"></div>
+            <button type="submit" class="btn-primary btn-block">Crear usuario</button>
+          </form>
+
+          <div class="card-panel">
+            <h3>Usuarios registrados</h3>
+            <div id="users-list-error" class="form-error hidden" role="alert"></div>
+            <div id="admin-users-list" class="admin-table-wrap">
+              <!-- Tabla de usuarios -->
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal: Personalizar producto con modificadores -->
+  <div id="modifier-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="mod-modal-title">
+    <div class="modal-card modal-lg">
+      <div class="modal-header">
+        <h3 id="mod-modal-title">Personalizar producto</h3>
+        <button type="button" id="close-mod-modal" class="btn-ghost-sm" aria-label="Cerrar">✕</button>
+      </div>
+      <p id="mod-modal-sub" class="modal-sub"></p>
+      <div id="mod-groups-container" class="mod-groups"></div>
+      <div class="two-col">
+        <div class="field">
+          <label for="mod-item-qty">Cantidad</label>
+          <input id="mod-item-qty" type="number" min="1" value="1" />
+        </div>
+        <div class="field">
+          <label for="mod-item-note">Nota de preparación</label>
+          <input id="mod-item-note" type="text" placeholder="Ej. Poco hielo" maxlength="120" />
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" id="cancel-mod-modal" class="btn-secondary">Cancelar</button>
+        <button type="button" id="confirm-mod-modal" class="btn-primary">Agregar al pedido (<span id="mod-total-preview">$ 0</span>)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Cancelar pedido (solo admin, motivo obligatorio) -->
+  <div id="cancel-order-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="cancel-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="cancel-modal-title">Cancelar pedido</h3>
+        <button type="button" id="close-cancel-modal" class="btn-ghost-sm" aria-label="Cerrar">✕</button>
+      </div>
+      <p id="cancel-order-label" class="modal-sub"></p>
+      <form id="cancel-order-form" class="auth-form" novalidate>
+        <input id="cancel-order-id" type="hidden" />
+        <div class="field">
+          <label for="cancel-reason-input">Motivo obligatorio <span class="req">*</span></label>
+          <input id="cancel-reason-input" type="text" placeholder="Ej. Cliente desistió antes de preparar" required />
+        </div>
+        <div id="cancel-order-error" class="form-error hidden" role="alert"></div>
+        <div class="modal-actions">
+          <button type="button" id="abort-cancel-modal" class="btn-secondary">Volver</button>
+          <button type="submit" class="btn-danger">Confirmar cancelación</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Recibo térmico 80 mm -->
+  <div id="receipt-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="receipt-modal-title">
+    <div class="modal-card receipt-modal-card">
+      <div class="modal-header no-print">
+        <h3 id="receipt-modal-title">Recibo térmico (80 mm)</h3>
+        <button type="button" id="close-receipt-modal" class="btn-ghost-sm" aria-label="Cerrar">✕</button>
+      </div>
+      <div id="receipt-print-area" class="receipt-80mm">
+        <!-- Contenido del recibo -->
+      </div>
+      <div class="modal-actions no-print">
+        <button type="button" id="close-receipt-btn" class="btn-secondary">Cerrar</button>
+        <button type="button" id="print-receipt-btn" class="btn-primary">Imprimir recibo</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal para resetear contraseña -->
+  <div id="reset-pass-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="reset-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="reset-modal-title">Restablecer contraseña</h3>
+        <button type="button" id="close-reset-modal" class="btn-ghost-sm" aria-label="Cerrar">✕</button>
+      </div>
+      <p id="reset-user-label" class="modal-sub"></p>
+      <form id="reset-pass-form" class="auth-form" novalidate>
+        <input id="reset-user-id" type="hidden" />
+        <div class="field">
+          <label for="reset-new-password">Nueva contraseña (mínimo 6 caracteres)</label>
+          <input id="reset-new-password" type="password" placeholder="••••••••" required />
+        </div>
+        <div id="reset-pass-error" class="form-error hidden" role="alert"></div>
+        <div class="modal-actions">
+          <button type="button" id="cancel-reset-modal" class="btn-secondary">Cancelar</button>
+          <button type="submit" class="btn-primary">Guardar contraseña</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast de notificaciones -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="/icons.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

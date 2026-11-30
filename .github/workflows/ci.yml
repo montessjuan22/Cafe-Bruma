@@ -1,0 +1,57 @@
+name: CI - Café Bruma POS
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: restaurante
+          POSTGRES_USER: restaurante_user
+          POSTGRES_PASSWORD: restaurante_pass
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      NODE_ENV: test
+      PORT: 3000
+      DATABASE_URL: postgresql://restaurante_user:restaurante_pass@127.0.0.1:5433/restaurante
+      JWT_SECRET: ci_test_jwt_secret_cafeteria_bruma_2026
+      LOGIN_RATE_LIMIT_MAX: 30
+
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Inicializar esquema base (db/init.sql)
+        run: |
+          sudo apt-get update && sudo apt-get install -y postgresql-client
+          PGPASSWORD=restaurante_pass psql -h 127.0.0.1 -p 5433 -U restaurante_user -d restaurante -f db/init.sql
+
+      - name: Aplicar migraciones numeradas
+        run: npm run migrate
+
+      - name: Ejecutar suite de pruebas (errores, reglas, SSE, inventario, caja, reportes y concurrencia)
+        run: npm run test:errors

@@ -1,0 +1,39 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: restaurante-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: restaurante
+      POSTGRES_USER: restaurante_user
+      POSTGRES_PASSWORD: restaurante_pass
+      TZ: America/Bogota
+    ports:
+      - "5433:5432"
+    volumes:
+      - restaurante_pgdata:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U restaurante_user -d restaurante"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    container_name: cafeteria-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PORT: 3000
+      NODE_ENV: ${NODE_ENV:-development}
+      DATABASE_URL: postgresql://restaurante_user:restaurante_pass@db:5432/restaurante
+      JWT_SECRET: ${JWT_SECRET:?Debes configurar JWT_SECRET en el archivo .env}
+      LOGIN_RATE_LIMIT_MAX: ${LOGIN_RATE_LIMIT_MAX:-15}
+    ports:
+      - "3000:3000"
+
+volumes:
+  restaurante_pgdata:
